@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
 
   // "Bhej diya!" on a live hold: the owner checks her account. Decided in code, never by the model.
   if (PAID_RE.test(text)) {
-    const { data: hold } = await db.from('bookings').select('id').eq('thread_id', thread.id).eq('status', 'held')
+    const { data: hold } = await db.from('bookings').select('id').eq('owner_id', owner.id).eq('thread_id', thread.id).eq('status', 'held')
       .gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (hold) {
       const r = await markSent(db, hold.id);

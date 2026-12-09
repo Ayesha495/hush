@@ -68,3 +68,17 @@ test('spots "I sent the advance" in English and Roman Urdu, not in booking quest
   for (const t of ['Classic set kitne ka hai?', 'kal koi slot free hai?', 'Can I send my friend too?']) assert.ok(!PAID_RE.test(t), t);
   assert.equal(rs(650000), 'Rs 6,500');
 });
+
+test('a slot pick matches the day too, not just the first slot with that time', async () => {
+  const label = (iso: string) => ({ '2026-12-10T05:00:00.000Z': 'Thu 10:00', '2026-12-11T05:00:00.000Z': 'Fri 10:00', '2026-12-10T08:00:00.000Z': 'Thu 13:00' } as Record<string, string>)[iso];
+  const offer = { service_id: 'svc-cls', slots: ['2026-12-10T05:00:00.000Z', '2026-12-10T08:00:00.000Z', '2026-12-11T05:00:00.000Z'] };
+  const fri = fakeTools();
+  await runAgent(ctx('Fri 10:00 theek hai', offer), scriptedBrain(label), fri.tools);
+  assert.deepEqual(fri.log, ['hold_slot:svc-cls:2026-12-11T05:00:00.000Z']);
+  const one = fakeTools();
+  await runAgent(ctx('13:00 please', offer), scriptedBrain(label), one.tools);
+  assert.deepEqual(one.log, ['hold_slot:svc-cls:2026-12-10T08:00:00.000Z']);
+  const vague = fakeTools();
+  await runAgent(ctx('10:00 please', offer), scriptedBrain(label), vague.tools);
+  assert.ok(!vague.log.some((l) => l.startsWith('hold_slot')), 'two slots at 10:00: must not guess');
+});

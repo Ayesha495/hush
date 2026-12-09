@@ -1,0 +1,12 @@
+{
+  "name": "hush",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.6" },
+  "scripts": {
+    "test": "node --test --experimental-strip-types supabase/functions/_shared/agent.test.ts supabase/tests/db.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0"
+  }
+}

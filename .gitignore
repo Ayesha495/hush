@@ -9,3 +9,5 @@ next-env.d.ts
 supabase/.temp/
 .claude/
 *.log
+.vercel/
+dist/

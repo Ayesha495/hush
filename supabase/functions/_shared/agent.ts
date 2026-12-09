@@ -218,7 +218,10 @@ export function scriptedBrain(slotLabel: (iso: string) => string = hhmm): Brain 
       }
       const offer = /Slots you last offered \(service ([^)]+)\): (.+)\./.exec(system);
       if (offer) {
-        const pick = offer[2].split(', ').find((iso) => text.includes(slotLabel(iso)) || text.includes(slotLabel(iso).split(" ").pop()!));
+        // Full label ("Fri 10:00") first; a bare time ("10:00") only when just one offered slot has it.
+        const isos = offer[2].split(', '), t = text.toLowerCase();
+        const byTime = isos.filter((iso) => t.includes(slotLabel(iso).split(' ').pop()!));
+        const pick = isos.find((iso) => t.includes(slotLabel(iso).toLowerCase())) ?? (byTime.length === 1 ? byTime[0] : undefined);
         if (pick) return { text: '', calls: [{ id, name: 'hold_slot', input: { service_id: offer[1], start: pick } }] };
       }
       const wantsTime = /when|time|free|open|slot|availab|book|today|tomorrow|mon|tue|wed|thu|fri|sat|sun|kab|aaj|kal|timing|appointment|baje/i.test(text);

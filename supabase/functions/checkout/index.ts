@@ -6,11 +6,18 @@ import { cors, json, createHold, markSent, bookingStatus } from '../_shared/pay.
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const uuid = /^[0-9a-f-]{36}$/i;
 const ok = (v: unknown, re: RegExp, max = 200) => typeof v === 'string' && v.length <= max && re.test(v);
+// shortcut: in-memory, per function instance; stops one browser holding every slot. Move to a table with real traffic.
+const lastWrite = new Map<string, number>();
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   const b = await req.json().catch(() => ({}));
+  if (b.action === 'book' || b.action === 'sent') {
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown';
+    if (Date.now() - (lastWrite.get(ip) ?? 0) < 5000) return json({ error: 'slow down' }, 429);
+    lastWrite.set(ip, Date.now());
+  }
   try {
     if (b.action === 'status' || b.action === 'sent') {
       if (!ok(b.booking_id, uuid)) return json({ error: 'bad input' }, 400);

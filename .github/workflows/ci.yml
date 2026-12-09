@@ -1,0 +1,78 @@
+# Tests and builds on every push and PR. On main, also deploys the Supabase Edge Functions.
+# The booking site and owner app deploy through Vercel's GitHub integration (one Vercel project each).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Agent and database tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+
+  owner:
+    name: Owner app (typecheck + web export)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: owner } }
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: owner/package-lock.json }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo export --platform web
+
+  web:
+    name: Booking site (build)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npm run build
+
+  audit:
+    name: Dependency audit (high and critical)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd owner && npm audit --omit=dev --audit-level=high
+      - run: cd web && npm audit --omit=dev --audit-level=high
+
+  deploy-functions:
+    name: Deploy Edge Functions
+    needs: [test, owner, web]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip when the SUPABASE_ACCESS_TOKEN secret is not set
+        if: env.SUPABASE_ACCESS_TOKEN == ''
+        run: echo "::notice::Add the SUPABASE_ACCESS_TOKEN repo secret to deploy functions from CI."
+      - if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: npx supabase@2 functions deploy agent checkout --project-ref vmshjmwviwxzuagvkhdx --use-api

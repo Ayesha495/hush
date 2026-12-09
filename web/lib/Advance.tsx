@@ -14,7 +14,7 @@ export default function Advance({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [gone, setGone] = useState(false);
   const load = useCallback((action: 'status' | 'sent') => checkout({ action, booking_id: id })
-    .then((r) => (r.ok ? setB(r.booking) : setGone(true))).catch(() => setGone(true)), [id]);
+    .then((r) => (r.ok ? setB(r.booking) : r.error !== 'slow down' && setGone(true))).catch(() => undefined), [id]);
   useEffect(() => { load('status'); const t = setInterval(() => load('status'), 10000); return () => clearInterval(t); }, [load]);
 
   if (gone) return <main className="page"><h1 className="serif" style={{ fontSize: 32 }}>Booking not found</h1></main>;

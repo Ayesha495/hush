@@ -30,7 +30,7 @@ export default function Book({ slug, studio }: { slug: string; studio: Studio })
     const r = await checkout({ action: 'book', slug, service_id: svc.id, start: slot, name: name.trim() }).catch(() => ({}));
     if (r.ok && r.booking_id) { window.location.href = `/pay/${r.booking_id}`; return; }
     setBusy(false);
-    setErr(r.error === 'slot not open' ? 'That time just went. Pick another one.' : 'Something went wrong. Try again.');
+    setErr(r.error === 'slot not open' ? 'That time just went. Pick another one.' : r.error === 'slow down' ? 'One moment, then try again.' : 'Something went wrong. Try again.');
   }
 
   const cur = days[day];

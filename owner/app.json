@@ -16,7 +16,9 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.ayesha495.hush",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -29,6 +31,17 @@
       "expo-status-bar",
       "expo-font",
       "expo-web-browser"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "8f9ccd08-5df8-4a1f-b751-d6ca68e774c9"
+      }
+    },
+    "owner": "ayesha495"
   }
 }

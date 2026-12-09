@@ -20,7 +20,7 @@ export default function Rules() {
   }, []));
   const [add, setAdd] = useState<null | { name: string; mins: string; price: string; dep: string }>(null);
   const [edit, setEdit] = useState<null | 'hours' | 'voice' | 'pay'>(null);
-  const [form, setForm] = useState({ open: '', close: '', voice: '', method: '', account: '', name: '' });
+  const [form, setForm] = useState({ open: '', close: '', hold: '', voice: '', method: '', account: '', name: '' });
   const [err, setErr] = useState('');
   const { ig } = useLocalSearchParams<{ ig?: string }>();
   const [igNote, setIgNote] = useState(ig ?? '');
@@ -37,6 +37,13 @@ export default function Rules() {
     setErr(''); setAdd(null); reload();
   };
   const link = `${SITE}/b/${owner.slug}`;
+  const openHours = () => { setForm({ ...form, open: String(owner.open_hour), close: String(owner.close_hour), hold: String(owner.hold_minutes) }); setEdit('hours'); setErr(''); };
+  const saveHours = () => {
+    const [o, c, h] = [form.open, form.close, form.hold].map((v) => parseInt(v, 10));
+    if (!(o >= 0 && c <= 23 && o < c)) return setErr('Opening hour must be before closing hour, both between 0 and 23.');
+    if (!(h >= 5 && h <= 240)) return setErr('Holds can last 5 to 240 minutes.');
+    save({ open_hour: o, close_hour: c, hold_minutes: h });
+  };
   const why = async (e: { context?: { json?: () => Promise<{ error?: string }> } } | null) => (await e?.context?.json?.().then((j) => j.error).catch(() => null)) ?? '';
   const connectIg = async () => {
     setErr('');
@@ -110,24 +117,35 @@ export default function Rules() {
       {!!err && <T w={600} size={13} color={C.terra}>{err}</T>}
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Pressable style={{ flex: 1 }} onPress={() => { setForm({ ...form, open: String(owner.open_hour), close: String(owner.close_hour) }); setEdit('hours'); }}>
-          <Card bg={C.marigoldSoft} p={14} gap={4} r={20}>
+        <Pressable style={{ flex: 1 }} onPress={openHours} accessibilityRole="button" accessibilityLabel="Edit hours">
+          <Card bg={C.marigoldSoft} p={14} gap={4} r={20} style={{ flex: 1 }}>
             <T w={700} size={13}>Hours</T>
-            {edit === 'hours' ? (
-              <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-                <TextInput value={form.open} onChangeText={(v) => setForm({ ...form, open: v })} keyboardType="number-pad" style={[input, { width: 44 }]} accessibilityLabel="Opens at hour" />
-                <T>to</T>
-                <TextInput value={form.close} onChangeText={(v) => setForm({ ...form, close: v })} keyboardType="number-pad" style={[input, { width: 44 }]} accessibilityLabel="Closes at hour" onSubmitEditing={() => save({ open_hour: +form.open, close_hour: +form.close })} />
-                <Pressable onPress={() => save({ open_hour: +form.open, close_hour: +form.close })}><T w={700} size={13} color={C.tomato}>Save</T></Pressable>
-              </View>
-            ) : <T serif size={17} lh={22}>{days(owner.open_days)}{'\n'}{pad(owner.open_hour)} to {pad(owner.close_hour)}</T>}
+            <T serif size={17} lh={22}>{days(owner.open_days)}{'\n'}{pad(owner.open_hour)} to {pad(owner.close_hour)}</T>
           </Card>
         </Pressable>
-        <Card bg={C.tomatoSoft} p={14} gap={4} r={20} style={{ flex: 1 }}>
-          <T w={700} size={13}>Unpaid holds</T>
-          <T serif size={17} lh={22}>Released after{'\n'}{owner.hold_minutes} minutes</T>
-        </Card>
+        <Pressable style={{ flex: 1 }} onPress={openHours} accessibilityRole="button" accessibilityLabel="Edit unpaid hold time">
+          <Card bg={C.tomatoSoft} p={14} gap={4} r={20} style={{ flex: 1 }}>
+            <T w={700} size={13}>Unpaid holds</T>
+            <T serif size={17} lh={22}>Released after{'\n'}{owner.hold_minutes} minutes</T>
+          </Card>
+        </Pressable>
       </View>
+      {edit === 'hours' ? (
+        <Card p={16} gap={10}>
+          <T w={700} size={15}>Hours and holds</T>
+          {([['open', 'Opens at (hour, 0 to 23)'], ['close', 'Closes at (hour, 1 to 23)'], ['hold', 'Release unpaid holds after (minutes)']] as const).map(([k, l]) => (
+            <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flex: 1 }}><T size={14} lh={19}>{l}</T></View>
+              <TextInput value={form[k]} onChangeText={(v) => setForm({ ...form, [k]: v.replace(/\D/g, '') })} keyboardType="number-pad" maxLength={3}
+                style={[input, { width: 64, textAlign: 'center' }]} accessibilityLabel={l} />
+            </View>
+          ))}
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Btn label="Save" onPress={saveHours} style={{ flex: 1, paddingVertical: 11 }} />
+            <Btn label="Cancel" bg={C.line} fg={C.ink} onPress={() => { setEdit(null); setErr(''); }} style={{ flex: 1, paddingVertical: 11 }} />
+          </View>
+        </Card>
+      ) : null}
 
       <Card bg={C.leafSoft} p={16} gap={6}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

@@ -75,4 +75,4 @@ jobs:
         if: env.SUPABASE_ACCESS_TOKEN == ''
         run: echo "::notice::Add the SUPABASE_ACCESS_TOKEN repo secret to deploy functions from CI."
       - if: env.SUPABASE_ACCESS_TOKEN != ''
-        run: npx supabase@2 functions deploy agent checkout --project-ref vmshjmwviwxzuagvkhdx --use-api
+        run: npx supabase@2 functions deploy agent checkout instagram --project-ref vmshjmwviwxzuagvkhdx --use-api

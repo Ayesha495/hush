@@ -10,7 +10,9 @@ web/        Next.js: /b/<slug> booking page, /pay/<id> advance page (where to se
 supabase/
   migrations/                tables, RLS, open_slots(), public_studio(), setup_demo()
   tests/db.test.mjs          RLS, slot and booking-rule tests in an in-memory Postgres
-  functions/agent            the DM agent (simulator calls it; an Instagram webhook would call the same runAgent)
+  functions/agent            simulator DMs (owner app)
+  functions/instagram        real Instagram DMs: login, signed webhook, sending replies
+  functions/_shared/handle.ts one client message in, one reply out (both of the above use it)
   functions/checkout         public: slots, hold a slot, advance status, "I've sent it"
   functions/_shared/agent.ts tool-use loop, Claude + free scripted brain, tool routing
   functions/_shared/pay.ts   holds and advances (server only)
@@ -39,6 +41,15 @@ The agent picks Claude automatically when `ANTHROPIC_API_KEY` is set, so adding 
    npx supabase functions deploy checkout --no-verify-jwt
    ```
 4. Copy `owner/.env.example` to `owner/.env.local` and `web/.env.example` to `web/.env.local`, and fill in the project URL and the **anon / publishable** key (Project Settings → API). Never the service-role key.
+
+## Instagram DMs
+
+Uses the Instagram API with Instagram Login (no Facebook Page needed). Full steps: [INSTAGRAM_SETUP.md](INSTAGRAM_SETUP.md).
+
+- **Connect:** Rules → Connect Instagram. The token is stored in `ig_links`, which RLS hides from every app; only the server reads it.
+- **Incoming:** Meta posts each DM to `functions/v1/instagram`. The body must carry a valid `X-Hub-Signature-256` from the app secret, or it is rejected. Retries are deduplicated by message id.
+- **Replies:** Hush answers on Instagram right away. Owner replies, approvals and advance confirmations go out through the same account, but only within Meta's 24-hour window; after that she replies in the Instagram app.
+- A photo from a client with a live hold counts as an advance screenshot, so she gets the Confirm card.
 
 ## Run
 
@@ -76,4 +87,4 @@ Known, accepted: `npm audit` shows 3 moderate issues in Expo's build tooling (mi
 
 ## Not built yet (on purpose)
 
-Instagram webhook + signature check, automatic JazzCash/Easypaisa checkout (needs a merchant account), screenshot upload, reminders, push, delete-my-data, editing open days, a cron to clean expired holds (queries ignore them already).
+Automatic JazzCash/Easypaisa checkout (needs a merchant account), screenshot upload, reminders, push, delete-my-data, editing open days, a cron to clean expired holds (queries ignore them already).

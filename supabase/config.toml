@@ -2,3 +2,6 @@ project_id = "vmshjmwviwxzuagvkhdx"
 
 [functions.checkout]
 verify_jwt = false
+
+[functions.instagram]
+verify_jwt = false

@@ -120,3 +120,12 @@ test('the database blocks double booking even when two holds race', async () => 
 test('an advance can never be more than the price', async () => {
   await assert.rejects(() => as(A, `insert into services (owner_id, name, minutes, price_cents, deposit_cents) values ($1, 'bad', 60, 1000, 2000)`, [A]), /check constraint/);
 });
+
+test('Instagram tokens are invisible to the apps, and one client maps to one thread', async () => {
+  await db.query(`insert into ig_links (owner_id, ig_user_id, token, expires_at) values ($1, 'igA', 'secret-token', now() + interval '60 days')`, [A]);
+  await assert.rejects(() => as(A, 'select token from ig_links'), /permission denied/);
+  await assert.rejects(() => as(A, `insert into ig_links values ('${A}', 'x', 'y', now())`), /permission denied/);
+  await assert.rejects(() => as(null, 'select token from ig_links'), /permission denied/);
+  await rows(A, `insert into threads (owner_id, client_name, ig_sender) values ($1, 'IG one', 'c-9')`, [A]);
+  await assert.rejects(() => as(A, `insert into threads (owner_id, client_name, ig_sender) values ($1, 'IG dup', 'c-9')`, [A]), /duplicate key/);
+});

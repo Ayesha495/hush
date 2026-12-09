@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { supabase, useLoad, type Thread } from '../../lib/supabase';
+import { deliver, supabase, useLoad, type Thread } from '../../lib/supabase';
 import { Avatar, Bubble, Btn, C, Card, H, T, Top, ago, money } from '../../lib/theme';
 
 type Approval = { id: string; reason: string; draft: string; kind: 'reply' | 'payment'; booking_id: string | null; bookings: { services: { deposit_cents: number } } | null };
@@ -23,13 +23,15 @@ export default function ThreadScreen() {
   const [editing, setEditing] = useState<string | null>(null);
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
   if (!d) return <View style={{ flex: 1, backgroundColor: C.cream }} />;
   const { thread, approval, owner } = d;
   const last = thread.messages[thread.messages.length - 1];
 
   // Owner actions go straight to the tables; RLS keeps them to her own rows.
-  const act = async (fn: () => PromiseLike<unknown>) => { setBusy(true); try { await fn(); } finally { setBusy(false); setEditing(null); reload(); } };
+  const act = async (fn: () => PromiseLike<unknown>) => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setEditing(null); reload(); } };
   const send = (body: string, role: 'hush' | 'owner') => act(async () => {
+    await deliver(thread, body); // Instagram first: if it refuses, nothing is marked as sent
     const { data: { user } } = await supabase.auth.getUser();
     await supabase.from('messages').insert({ owner_id: user!.id, thread_id: thread.id, role, body });
     if (approval) await supabase.from('approvals').update({ status: 'sent' }).eq('id', approval.id);
@@ -42,11 +44,12 @@ export default function ThreadScreen() {
   });
   // Payment check: she looked at her JazzCash/Easypaisa. Confirm books it; Not received frees the slot.
   const settle = (paid: boolean) => act(async () => {
+    const body = paid ? approval!.draft : "We couldn't find your advance yet, so the slot has been released. If you did send it, message us and we'll check again.";
     const { data: { user } } = await supabase.auth.getUser();
     await supabase.from('bookings').update({ status: paid ? 'confirmed' : 'cancelled' }).eq('id', approval!.booking_id!);
     await supabase.from('approvals').update({ status: paid ? 'sent' : 'dismissed' }).eq('id', approval!.id);
-    await supabase.from('messages').insert({ owner_id: user!.id, thread_id: thread.id, role: 'hush', body: paid ? approval!.draft
-      : "We couldn't find your advance yet, so the slot has been released. If you did send it, message us and we'll check again." });
+    await deliver(thread, body); // her decision stands even if Instagram refuses the message
+    await supabase.from('messages').insert({ owner_id: user!.id, thread_id: thread.id, role: 'hush', body });
     await supabase.from('threads').update({ status: 'auto' }).eq('id', thread.id);
   });
   const handBack = () => act(() => supabase.from('threads').update({ status: 'auto' }).eq('id', thread.id));
@@ -60,6 +63,7 @@ export default function ThreadScreen() {
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/inbox'))} accessibilityRole="button">
           <T w={600} size={15} color={C.tomato}>‹  Inbox</T>
         </Pressable>
+        {err ? <T size={14} color={C.terra} accessibilityRole="alert">{err}</T> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Avatar init={thread.client_name[0]} bg={C.tomato} size={44} />
           <View>

@@ -1,10 +1,11 @@
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SITE, supabase, useLoad } from '../../lib/supabase';
 import { Btn, C, Card, H, T, Top, hrs, money } from '../../lib/theme';
 
-type Owner = { id: string; slug: string; autopilot: boolean; pay_method: string; pay_account: string; pay_name: string; open_hour: number; close_hour: number; open_days: number[]; hold_minutes: number; voice: string };
+type Owner = { id: string; slug: string; autopilot: boolean; pay_method: string; pay_account: string; pay_name: string; open_hour: number; close_hour: number; open_days: number[]; hold_minutes: number; voice: string; ig_username: string | null };
 type Service = { id: string; name: string; minutes: number; price_cents: number; deposit_cents: number };
 const DAYS = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const days = (d: number[]) => { const s = [...d].sort(); const run = s.every((x, i) => !i || x === s[i - 1] + 1); return run && s.length > 2 ? `${DAYS[s[0]]} to ${DAYS[s[s.length - 1]]}` : s.map((x) => DAYS[x]).join(' '); };
@@ -21,6 +22,8 @@ export default function Rules() {
   const [edit, setEdit] = useState<null | 'hours' | 'voice' | 'pay'>(null);
   const [form, setForm] = useState({ open: '', close: '', voice: '', method: '', account: '', name: '' });
   const [err, setErr] = useState('');
+  const { ig } = useLocalSearchParams<{ ig?: string }>();
+  const [igNote, setIgNote] = useState(ig ?? '');
   if (!d) return <View style={{ flex: 1, backgroundColor: C.cream }} />;
   const { owner, services } = d;
 
@@ -34,6 +37,18 @@ export default function Rules() {
     setErr(''); setAdd(null); reload();
   };
   const link = `${SITE}/b/${owner.slug}`;
+  const why = async (e: { context?: { json?: () => Promise<{ error?: string }> } } | null) => (await e?.context?.json?.().then((j) => j.error).catch(() => null)) ?? '';
+  const connectIg = async () => {
+    setErr('');
+    const { data, error } = await supabase.functions.invoke('instagram', { body: { action: 'connect', ret: Platform.OS === 'web' ? 'web' : 'app' } });
+    if (error || !data?.url) return setErr((await why(error)) || 'Could not start the Instagram login.');
+    if (Platform.OS === 'web') { (globalThis as unknown as { location: { href: string } }).location.href = data.url; return; }
+    const r = await WebBrowser.openAuthSessionAsync(data.url, 'hush://rules');
+    if (r.type === 'success') setIgNote(new URL(r.url).searchParams.get('ig') ?? '');
+    reload();
+  };
+  const disconnectIg = async () => { await supabase.functions.invoke('instagram', { body: { action: 'disconnect' } }); setIgNote(''); reload(); };
+  const IG_NOTES: Record<string, string> = { connected: 'Connected. New DMs now come to Hush.', cancelled: 'Instagram login cancelled.', failed: 'Instagram did not connect. Try again.' };
 
   return (
     <ScrollView style={{ backgroundColor: C.cream }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
@@ -52,6 +67,20 @@ export default function Rules() {
           </View>
         </Card>
       </Pressable>
+
+      <Card p={16} gap={8}>
+        <T w={700} size={15}>Instagram DMs</T>
+        {owner.ig_username ? (
+          <T size={14} lh={20}>Hush answers DMs to <T w={700} size={14}>@{owner.ig_username}</T> in your voice.{'  '}
+            <T w={600} size={14} color={C.tomato} onPress={disconnectIg} accessibilityRole="button">Disconnect</T></T>
+        ) : (
+          <>
+            <T size={13} lh={19} color={C.inkSoft}>Needs an Instagram professional account (Business or Creator). Until then, try Hush in the simulator.</T>
+            <Btn label="Connect Instagram" onPress={connectIg} style={{ alignSelf: 'flex-start', paddingVertical: 11 }} />
+          </>
+        )}
+        {IG_NOTES[igNote] && (igNote !== 'connected' || owner.ig_username) ? <T size={13} color={igNote === 'connected' ? C.leafDark : C.terra}>{IG_NOTES[igNote]}</T> : null}
+      </Card>
 
       <Card p={0} gap={0} style={{ paddingBottom: 8 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 }}>

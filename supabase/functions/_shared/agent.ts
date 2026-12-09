@@ -169,7 +169,7 @@ export function claudeBrain(apiKey: string, fetchFn: typeof fetch = fetch): Brai
 const OUT_OF_RULES = /discount|cheaper|deal|refund|complain|allerg|react|infect|pregnan|rash|sore|hurt|price match|kam kar|kam ho|sasta|kharish|jalan/i;
 const HUMAN = /real person|human|speak to (her|maya|you)|talk to (her|maya)|baat kar/i;
 // The client says she sent the advance. Checked in code before the model, so a held booking always reaches the owner.
-export const PAID_RE = /\b(sent|paid|transfer(red)?|screenshot|ss)\b|bhej|kar diya|send kar/i;
+export const PAID_RE = /\b(sent|paid|transfer(red)?|screenshot|ss)\b|bhej|kar diya|send kar|^\[photo\]$/i;
 export const rs = (c: number) => `Rs ${Math.round(c / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 const dur = (m: number) => (m === 60 ? '1 hour' : `${m / 60} hours`);
 const hhmm = (iso: string) => iso.slice(11, 16);

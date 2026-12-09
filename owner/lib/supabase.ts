@@ -36,4 +36,11 @@ export function useLoad<T>(fn: () => Promise<T>, pollMs = 0) {
 }
 
 export type Booking = { id: string; starts_at: string; status: 'held' | 'checking' | 'confirmed' | 'cancelled'; expires_at: string | null; client_name: string; thread_id: string | null; created_at: string; services: { name: string; deposit_cents: number } };
-export type Thread = { id: string; client_name: string; client_handle: string | null; status: 'auto' | 'needs_owner' | 'human_only'; last_client_msg_at: string; messages: { role: string; body: string; created_at: string }[] };
+export type Thread = { id: string; client_name: string; client_handle: string | null; ig_sender: string | null; status: 'auto' | 'needs_owner' | 'human_only'; last_client_msg_at: string; messages: { role: string; body: string; created_at: string }[] };
+
+// Real Instagram threads: the server sends the owner's reply from her connected account. Throws with a readable reason.
+export async function deliver(thread: { id: string; ig_sender: string | null }, text: string) {
+  if (!thread.ig_sender) return;
+  const { error } = await supabase.functions.invoke('instagram', { body: { action: 'send', thread_id: thread.id, text } });
+  if (error) throw new Error(await error.context?.json?.().then((j: { error?: string }) => j.error).catch(() => null) ?? 'Not sent to Instagram. Try again.');
+}

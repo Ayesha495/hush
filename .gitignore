@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env*.local
+.expo/
+expo-env.d.ts
+.next/
+next-env.d.ts
+*.tsbuildinfo
+supabase/.temp/
+.claude/
+*.log

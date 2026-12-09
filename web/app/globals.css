@@ -1,0 +1,41 @@
+/* Tokens from the approved Figma v1 (page 1): warm flat colours on cream, rounded cards. */
+:root { --cream: #FFF4E6; --paper: #FFFBF5; --tomato: #EB4B24; --tomatoSoft: #FFE0D6; --marigold: #FFB627; --marigoldSoft: #FFEDC2;
+  --ink: #3A1F14; --inkSoft: #86665A; --line: #F0DFCC; --terra: #B8431F; --leaf: #2E9E5B; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--cream); color: var(--ink); font-family: var(--sans), system-ui, sans-serif; }
+body { -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; background: none; border: 0; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--tomato); outline-offset: 2px; }
+
+.page { max-width: 430px; margin: 0 auto; min-height: 100dvh; padding: 20px 20px 30px; display: flex; flex-direction: column; gap: 12px; }
+.serif { font-family: var(--serif), Georgia, serif; font-weight: 600; }
+.soft { color: var(--inkSoft); }
+.label { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--inkSoft); text-transform: uppercase; margin-top: 4px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card { background: var(--paper); border-radius: 20px; padding: 14px; }
+
+.hero { background: var(--tomato); color: var(--cream); border-radius: 26px; padding: 16px; display: flex; align-items: center; gap: 12px; }
+.avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--marigold); display: grid; place-items: center; font-size: 22px; flex: none; }
+
+.svc { width: 100%; text-align: left; }
+.svc + .svc { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+
+.days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.days button { background: var(--paper); border-radius: 18px; padding: 10px 0; display: flex; flex-direction: column; align-items: center; }
+.days .d { font-size: 12px; font-weight: 500; color: var(--inkSoft); }
+.days .n { font-family: var(--serif), Georgia, serif; font-weight: 600; font-size: 20px; }
+.days .on { background: var(--tomato); color: var(--cream); }
+.days .on .d { color: var(--tomatoSoft); }
+.days .off, .days .off .d { color: var(--line); }
+
+.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.slots button { background: var(--paper); border-radius: 14px; padding: 11px 0; font-size: 15px; font-weight: 600; border: 2px solid transparent; }
+.slots .on { background: var(--tomatoSoft); border-color: var(--tomato); color: var(--terra); font-weight: 700; }
+
+.summary { background: var(--marigoldSoft); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.field { width: 100%; background: var(--paper); border-radius: 14px; padding: 12px 14px; font-size: 15px; outline: none; }
+.field::placeholder { color: var(--inkSoft); }
+.pay { width: 100%; background: var(--tomato); color: var(--cream); border-radius: 999px; padding: 15px 22px; font-size: 16px; font-weight: 700; }
+.pay:disabled { opacity: .5; }
